@@ -1,0 +1,63 @@
+@base = http://localhost:3000
+
+### 201 - Tạo note
+# @name created
+POST {{base}}/notes
+Authorization: Bearer token-an
+Content-Type: application/json
+
+{"title":"Học JWT","content":"HS256","tags":["Security","jwt"],"pinned":true}
+
+### 200 - Xem chi tiết
+GET {{base}}/notes/{{created.response.body.id}}
+Authorization: Bearer token-an
+
+### 200 - Sửa một phần
+PATCH {{base}}/notes/{{created.response.body.id}}
+Authorization: Bearer token-an
+Content-Type: application/json
+
+{"content":"Cập nhật nội dung"}
+
+### 200 - Bỏ ghim
+DELETE {{base}}/notes/{{created.response.body.id}}/pin
+Authorization: Bearer token-an
+
+### 200 - Ghim
+PUT {{base}}/notes/{{created.response.body.id}}/pin
+Authorization: Bearer token-an
+
+### 200 - Danh sách có lọc, tìm, sắp xếp, phân trang
+# @name page1
+GET {{base}}/notes?tag=jwt&sort=-updatedAt&limit=2
+Authorization: Bearer token-an
+
+### 200 - Trang tiếp theo (chỉ dùng được khi page1 có nextCursor)
+GET {{base}}/notes?tag=jwt&sort=-updatedAt&limit=2&cursor={{page1.response.body.pageInfo.nextCursor}}
+Authorization: Bearer token-an
+
+### 400 - Body không hợp lệ
+POST {{base}}/notes
+Authorization: Bearer token-an
+Content-Type: application/json
+
+{"title":"","tags":["a","b","c","d","e","f"]}
+
+### 400 - Trường thừa
+POST {{base}}/notes
+Authorization: Bearer token-an
+Content-Type: application/json
+
+{"title":"Hack","userId":2}
+
+### 404 - Bình truy cập note của An
+GET {{base}}/notes/{{created.response.body.id}}
+Authorization: Bearer token-binh
+
+### 400 - sort không được phép
+GET {{base}}/notes?sort=password
+Authorization: Bearer token-an
+
+### 204 - Xóa note
+DELETE {{base}}/notes/{{created.response.body.id}}
+Authorization: Bearer token-an
