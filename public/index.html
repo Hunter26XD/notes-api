@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ghi chú học tập</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    label { display: block; margin-top: .75rem; font-weight: 600; }
+    input, textarea { width: 100%; padding: .5rem; box-sizing: border-box; }
+    button { margin-top: .75rem; padding: .5rem 1rem; cursor: pointer; }
+    ul { list-style: none; padding: 0; }
+    li { display: flex; justify-content: space-between; align-items: center; border: 1px solid #ccc; border-radius: 6px; padding: .5rem .75rem; margin: .5rem 0; }
+    [role="alert"] { color: #b00020; }
+  </style>
+</head>
+<body>
+  <section id="login-view">
+    <h1>Đăng nhập</h1>
+    <form id="login-form">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Mật khẩu</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button type="submit">Đăng nhập</button>
+      <p id="login-error" role="alert" hidden></p>
+    </form>
+  </section>
+
+  <section id="notes-view" hidden>
+    <h1>Ghi chú của tôi</h1>
+    <button type="button" id="logout">Đăng xuất</button>
+    <form id="note-form">
+      <label for="note-title">Tiêu đề</label>
+      <input id="note-title" required maxlength="120">
+      <label for="note-content">Nội dung</label>
+      <textarea id="note-content" rows="3"></textarea>
+      <button type="submit">Thêm ghi chú</button>
+      <p id="note-error" role="alert" hidden></p>
+    </form>
+    <ul aria-label="Danh sách ghi chú" id="note-list"></ul>
+    <p id="empty" hidden>Chưa có ghi chú nào.</p>
+  </section>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let token = null;
+    try { token = localStorage.getItem("token"); } catch {}
+
+    async function api(method, path, body) {
+      const res = await fetch(path, {
+        method,
+        headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = res.status === 204 ? null : await res.json();
+      if (!res.ok) throw Object.assign(new Error(data?.error?.message || "Lỗi không xác định"), { status: res.status });
+      return data;
+    }
+
+    function show(error, el, message) { el.hidden = !message; el.textContent = message || ""; }
+
+    async function renderNotes() {
+      const { data } = await api("GET", "/notes?limit=50");
+      const list = $("note-list");
+      list.replaceChildren();
+      for (const note of data) {
+        const li = document.createElement("li");
+        const span = document.createElement("span");
+        span.textContent = note.title;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "Xóa";
+        btn.setAttribute("aria-label", `Xóa ghi chú ${note.title}`);
+        btn.addEventListener("click", async () => {
+          await api("DELETE", `/notes/${note.id}`);
+          await renderNotes();
+        });
+        li.append(span, btn);
+        list.append(li);
+      }
+      $("empty").hidden = data.length > 0;
+    }
+
+    async function enter() {
+      $("login-view").hidden = true;
+      $("notes-view").hidden = false;
+      try { await renderNotes(); } catch (e) { if (e.status === 401) leave(); }
+    }
+    function leave() {
+      token = null;
+      try { localStorage.removeItem("token"); } catch {}
+      $("notes-view").hidden = true;
+      $("login-view").hidden = false;
+    }
+
+    $("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const res = await api("POST", "/auth/login", { email: $("email").value, password: $("password").value });
+        token = res.token;
+        try { localStorage.setItem("token", token); } catch {}
+        show(null, $("login-error"), "");
+        await enter();
+      } catch (err) {
+        show(null, $("login-error"), err.message);
+      }
+    });
+
+    $("note-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await api("POST", "/notes", { title: $("note-title").value, content: $("note-content").value });
+        $("note-title").value = "";
+        $("note-content").value = "";
+        show(null, $("note-error"), "");
+        await renderNotes();
+      } catch (err) {
+        show(null, $("note-error"), err.message);
+      }
+    });
+
+    $("logout").addEventListener("click", leave);
+    if (token) enter();
+  </script>
+</body>
+</html>
