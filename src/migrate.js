@@ -22,15 +22,15 @@ async function ensureDatabase(url) {
   }
 }
 
-async function migrate(pool) {
+async function migrate(pool, dir = MIGRATIONS_DIR) {
   await pool.query(
     "CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())"
   );
-  const files = fs.readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith(".sql")).sort();
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
   const applied = new Set((await pool.query("SELECT name FROM schema_migrations")).rows.map((r) => r.name));
   for (const file of files) {
     if (applied.has(file)) continue;
-    const sql = fs.readFileSync(path.join(MIGRATIONS_DIR, file), "utf8");
+    const sql = fs.readFileSync(path.join(dir, file), "utf8");
     const client = await pool.connect();
     try {
       await client.query("BEGIN");

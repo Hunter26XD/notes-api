@@ -1,19 +1,15 @@
 const { test, expect } = require("@playwright/test");
+const { registerUser, login } = require("./helpers");
 
 test("đăng nhập → tạo note → thấy trong danh sách → xóa → note biến mất", async ({ page, request }) => {
-  // Chuẩn bị tài khoản qua API (email duy nhất mỗi lần chạy nên test độc lập, không cần dọn DB)
-  const email = `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
-  const password = "matkhau-e2e-123";
-  const registered = await request.post("/auth/register", { data: { email, name: "E2E", password } });
-  expect(registered.status()).toBe(201);
+  // Chuẩn bị tài khoản qua API
+  const account = await registerUser(request);
 
   const title = `Ghi chú E2E ${Date.now()}`;
 
   // 1. Đăng nhập
   await page.goto("/");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Mật khẩu").fill(password);
-  await page.getByRole("button", { name: "Đăng nhập" }).click();
+  await login(page, account);
   await expect(page.getByRole("heading", { name: "Ghi chú của tôi" })).toBeVisible();
 
   // 2. Tạo note mới

@@ -8,7 +8,8 @@
     "db:migrate": "node src/migrate.js",
     "test": "npm run test:integration",
     "test:integration": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:coverage": "vitest run --coverage"
   },
   "license": "ISC",
   "dependencies": {
@@ -19,6 +20,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.49.0",
+    "@vitest/coverage-v8": "^2.1.9",
     "supertest": "^7.0.0",
     "vitest": "^2.1.0"
   }

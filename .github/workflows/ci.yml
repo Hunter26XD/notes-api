@@ -40,8 +40,14 @@ jobs:
       - run: npm ci
       - name: Chạy migration trên DB test
         run: npm run db:migrate
-      - name: Integration tests
-        run: npm run test:integration
+      - name: Integration tests (kèm coverage, có ngưỡng tối thiểu)
+        run: npm run test:coverage
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: coverage-report
+          path: coverage/
+          retention-days: 7
 
   e2e:
     name: E2E tests (Playwright)
